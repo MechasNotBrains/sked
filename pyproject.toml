@@ -1,0 +1,58 @@
+[project]
+name            = "sked"
+version         = "0.0.0"
+description     = "sk*ed | Fast Prototyping Editor for Blender"
+readme          = "readme.md"
+requires-python = "==3.13.*"
+license         = "GPL-3.0-or-later"
+keywords        = ["level-design", "blockout", "fast-iteration"]
+authors         = [{ name = "Ivan Mar (sOkam!)", email = "heysokam@proton.me" }]
+classifiers     = [
+  "Development Status :: 4 - Beta",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: Implementation :: CPython",
+  "Programming Language :: Python :: Implementation :: PyPy",
+]
+dependencies = []
+
+[project.urls]
+Source        = "https://codeberg.org/heysokam/sked"
+Issues        = "https://codeberg.org/heysokam/sked/issues"
+Documentation = "https://codeberg.org/heysokam/sked"
+
+[build-system]
+requires      = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+managed = true
+
+[dependency-groups]
+dev = [
+  # Add LSP import symbols for bpy
+  "fake-bpy-module-latest",
+
+  # for blender.nvim:
+  "pynvim",
+  "debugpy", # Optional, for debugging
+
+  # for blender_vscode
+  # "flask",
+  # "requests",
+  # "debugpy",
+
+  # For building the add-on
+  "hatchling",
+]
+
+# These basedpyright settings work better for Blender add-ons.
+[tool.basedpyright]
+include = ["src/sked"]
+exclude = ["**/__pycache__"]
+# stubPath = "stubs"
+reportUnusedCallResult = "none"
+reportImplicitOverride = "none"
+reportInvalidTypeForm = "none"
+typeCheckingMode = "standard" # off | basic | standard | strict | all
+

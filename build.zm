@@ -1,0 +1,58 @@
+#:_________________________________________________________________
+#  sked  |  Copyright (C) Ivan Mar (sOkam!)  |  GPL-3.0-or-later  :
+#:_________________________________________________________________
+alias build = @This()
+import @confy
+
+
+#______________________________________
+# @section Builder: Entry Point
+#____________________________
+proc main (P :confy.Process) :!void=
+  try build.validate(P)
+  try build.package(P)
+  try build.tests(P)
+
+
+#______________________________________
+# @section Extension: Builder
+#____________________________
+proc package (P :confy.Process) :!void=
+  var cmd = confy.Command.create(P.io, P.arena.allocator())
+  try cmd.add("blender")
+  try cmd.add("--command")
+  try cmd.add("extension")
+  try cmd.add("build")
+  try cmd.add("--source-dir")
+  try cmd.add("src/sked")
+  try cmd.add("--output-filepath")
+  try cmd.add("bin/sked.zip")
+  try cmd.run()
+
+
+#______________________________________
+# @section Extension: Validation
+#____________________________
+proc validate (P :confy.Process) :!void=
+  var cmd = confy.Command.create(P.io, P.arena.allocator())
+  try cmd.add("blender")
+  try cmd.add("--command")
+  try cmd.add("extension")
+  try cmd.add("validate")
+  try cmd.add("src/sked")
+  try cmd.run()
+#___________________
+proc tests (P :confy.Process) :!void=
+  var cmd = confy.Command.create(P.io, P.arena.allocator())
+  try cmd.add("blender")
+  try cmd.add("--background")
+  try cmd.add("--factory-startup")
+  try cmd.add("--python-exit-code")
+  try cmd.add("1")
+  try cmd.add("--python")
+  try cmd.add("src/tests/run.py")
+  try cmd.add("--")
+  try cmd.add("bin/sked.zip")
+  try cmd.add("bin/tests/extensions")
+  try cmd.run()
+
