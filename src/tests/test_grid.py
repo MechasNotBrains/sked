@@ -55,6 +55,10 @@ class PickNext(unittest.TestCase):
     self.assertEqual(grid.pick_next(99, False), 0)
 
 
+def views_get () ->list[bpy.types.SpaceView3D]:
+  return [space for screen in bpy.data.screens for area in screen.areas for space in area.spaces if space.type == "VIEW_3D"]
+
+
 class Settings(unittest.TestCase):
   def setUp (self) ->None:
     bpy.context.scene.sked.grid_pick = 3
@@ -63,6 +67,27 @@ class Settings(unittest.TestCase):
   def test_bases (self) ->None:
     grid = extension.module_get().grid
     self.assertEqual(grid.bases, (40, 44, 54, 64, 100))
+
+  def test_step_change_updates_view_grid (self) ->None:
+    bpy.context.scene.sked.grid_step = 32
+    for space in views_get(): self.assertEqual(space.overlay.grid_scale, 32)
+
+  def test_scene_sync_restores_view_grid (self) ->None:
+    for space in views_get(): space.overlay.grid_scale = 1
+    extension.module_get().grid.scene_sync(bpy.context.scene)
+    for space in views_get(): self.assertEqual(space.overlay.grid_scale, 64)
+
+  def test_syncs_on_file_load (self) ->None:
+    grid = extension.module_get().grid
+    self.assertIn(grid.load_sync, bpy.app.handlers.load_post)
+
+  def test_disable_stops_file_load_sync (self) ->None:
+    extension.disable()
+    try:
+      names = [handler.__name__ for handler in bpy.app.handlers.load_post]
+      self.assertNotIn("load_sync", names)
+    finally:
+      extension.enable()
 
   def test_default_pick (self) ->None:
     scene = bpy.data.scenes.new("sked_default_pick")

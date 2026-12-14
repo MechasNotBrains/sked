@@ -53,9 +53,32 @@ def views_sync (step :float) ->None:
         if space.type != "VIEW_3D": continue
         space.overlay.grid_scale = step
 #___________________
+def scene_sync (scene :bpy.types.Scene) ->None:
+  views_sync(scene.sked.grid_step)
+#___________________
 def step_apply (scene :bpy.types.Scene, step :float) ->None:
   scene.sked.grid_step = step
-  views_sync(step)
+#___________________
+@bpy.app.handlers.persistent
+def load_sync (_file :str) ->None:
+  scene_sync(bpy.context.scene)
+#___________________
+def startup_sync () ->None:
+  if bpy.context.scene is None: return None
+  scene_sync(bpy.context.scene)
+  return None
+
+
+#_______________________________________
+# @section Grid: Registration
+#_____________________________
+def register () ->None:
+  bpy.app.handlers.load_post.append(load_sync)
+  bpy.app.timers.register(startup_sync, first_interval=0)
+#___________________
+def unregister () ->None:
+  if load_sync in bpy.app.handlers.load_post: bpy.app.handlers.load_post.remove(load_sync)
+  if bpy.app.timers.is_registered(startup_sync): bpy.app.timers.unregister(startup_sync)
 
 
 #_______________________________________
