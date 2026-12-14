@@ -6,6 +6,7 @@ import math
 from collections.abc import Sequence
 # @deps blender
 import bpy
+import bmesh
 import numpy
 from mathutils import Matrix, Quaternion, Vector
 # @deps sked
@@ -214,6 +215,109 @@ def world_mirror (entry :bpy.types.Object, axis :int, middle :float) ->None:
 
 
 #_______________________________________
+# @section Transform: Edit
+#_____________________________
+def editing (context :bpy.types.Context) ->bool:
+  return context.mode == "EDIT_MESH"
+#___________________
+def edit_objects_get (context :bpy.types.Context) ->list[bpy.types.Object]:
+  return [entry for entry in context.objects_in_mode if entry.type == "MESH"]
+#___________________
+def selection_poll (context :bpy.types.Context) ->bool:
+  if editing(context): return len(edit_objects_get(context)) > 0
+  return len(context.selected_objects) > 0
+#___________________
+def edit_translate (entry :bpy.types.Object, step :Vector) ->None:
+  exact  = exact_get(entry)
+  local  = Vector(numpy.linalg.inv(exact[0:3, 0:3]) @ numpy.array(step, dtype=numpy.float64))
+  edited = bmesh.from_edit_mesh(entry.data)
+  for vertex in edited.verts:
+    if not vertex.select: continue
+    vertex.co += local
+  bmesh.update_edit_mesh(entry.data)
+#___________________
+edit_pivots :dict[tuple, numpy.ndarray] = {}
+#___________________
+def edit_pivot_get (entry :bpy.types.Object, selected :list[bmesh.types.BMVert], placed :numpy.ndarray, view :Quaternion) ->numpy.ndarray:
+  key = (entry.session_uid, tuple(vertex.index for vertex in selected))
+  if key in edit_pivots: return edit_pivots[key]
+  lowest  = placed.min(axis=0)
+  highest = placed.max(axis=0)
+  corners = [numpy.array((x, y, z), dtype=numpy.float64) for x in (lowest[0], highest[0]) for y in (lowest[1], highest[1]) for z in (lowest[2], highest[2])]
+  picked  = corner_toward_view([Vector(corner) for corner in corners], direction_get(view, "RIGHT"), direction_get(view, "FORWARD"), Vector((0, 0, 1)))
+  edit_pivots.clear()
+  edit_pivots[key] = corners[picked]
+  return corners[picked]
+#___________________
+def edit_rotate (entry :bpy.types.Object, rotation :numpy.ndarray, view :Quaternion) ->None:
+  exact    = exact_get(entry)
+  edited   = bmesh.from_edit_mesh(entry.data)
+  selected = [vertex for vertex in edited.verts if vertex.select]
+  if len(selected) == 0: return
+  placed   = numpy.array([(exact @ numpy.array((*vertex.co, 1.0)))[0:3] for vertex in selected], dtype=numpy.float64)
+  pivot    = edit_pivot_get(entry, selected, placed, view)
+  inverse  = numpy.linalg.inv(exact)
+  turn     = inverse @ translation_get(pivot) @ rotation @ translation_get(-pivot)
+  for vertex, world in zip(selected, placed): vertex.co = Vector((turn @ numpy.array((*world, 1.0)))[0:3])
+  bmesh.update_edit_mesh(entry.data)
+#___________________
+def edit_resize (entry :bpy.types.Object, direction :numpy.ndarray, grow :bool, grid :float) ->None:
+  exact    = exact_get(entry)
+  edited   = bmesh.from_edit_mesh(entry.data)
+  selected = [vertex for vertex in edited.verts if vertex.select]
+  if len(selected) == 0: return
+  scales   = numpy.linalg.norm(exact[0:3, 0:3], axis=0)
+  inside   = (exact[0:3, 0:3] / scales).T @ direction
+  axis     = int(numpy.argmax(numpy.abs(inside)))
+  lowest   = min(vertex.co[axis] for vertex in selected)
+  highest  = max(vertex.co[axis] for vertex in selected)
+  size     = highest - lowest
+  if not size > size_minimum: return
+  current  = size * scales[axis]
+  wanted   = max(grid_next(current, grow, grid), grid)
+  if not grow and wanted >= current: return
+  factor   = wanted / current
+  for vertex in selected: vertex.co[axis] = lowest + (vertex.co[axis] - lowest) * factor
+  bmesh.update_edit_mesh(entry.data)
+#___________________
+def edit_duplicate (entry :bpy.types.Object, step :Vector) ->None:
+  exact    = exact_get(entry)
+  local    = Vector(numpy.linalg.inv(exact[0:3, 0:3]) @ numpy.array(step, dtype=numpy.float64))
+  edited   = bmesh.from_edit_mesh(entry.data)
+  geometry = [vertex for vertex in edited.verts if vertex.select] + [edge for edge in edited.edges if edge.select] + [face for face in edited.faces if face.select]
+  if len(geometry) == 0: return
+  copies   = bmesh.ops.duplicate(edited, geom=geometry)["geom"]
+  for element in geometry: element.select_set(False)
+  for element in copies:
+    if isinstance(element, bmesh.types.BMVert): element.co += local
+    element.select_set(True)
+  bmesh.update_edit_mesh(entry.data)
+#___________________
+def edit_selection_middle (entries :list[bpy.types.Object], axis :int) ->float|None:
+  values = []
+  for entry in entries:
+    exact  = exact_get(entry)
+    edited = bmesh.from_edit_mesh(entry.data)
+    values.extend((exact @ numpy.array((*vertex.co, 1.0)))[axis] for vertex in edited.verts if vertex.select)
+  if len(values) == 0: return None
+  return (min(values) + max(values)) * 0.5
+#___________________
+def edit_mirror (entry :bpy.types.Object, axis :int, middle :float) ->None:
+  exact    = exact_get(entry)
+  inverse  = numpy.linalg.inv(exact)
+  edited   = bmesh.from_edit_mesh(entry.data)
+  selected = [vertex for vertex in edited.verts if vertex.select]
+  if len(selected) == 0: return
+  for vertex in selected:
+    world = exact @ numpy.array((*vertex.co, 1.0))
+    world[axis] = 2 * middle - world[axis]
+    vertex.co = Vector((inverse @ world)[0:3])
+  faces = [face for face in edited.faces if all(vertex.select for vertex in face.verts)]
+  bmesh.ops.reverse_faces(edited, faces=faces)
+  bmesh.update_edit_mesh(entry.data)
+
+
+#_______________________________________
 # @section Transform: Translate
 #_____________________________
 class SelectionTranslate (bpy.types.Operator):
@@ -224,10 +328,13 @@ class SelectionTranslate (bpy.types.Operator):
   #___________________
   @classmethod
   def poll (cls, context :bpy.types.Context) ->bool:
-    return len(context.selected_objects) > 0
+    return selection_poll(context)
   #___________________
   def execute (self, context :bpy.types.Context) ->set[str]:
     step = direction_get(view_get(context), self.direction) * context.scene.sked.grid_step
+    if editing(context):
+      for entry in edit_objects_get(context): edit_translate(entry, step)
+      return {"FINISHED"}
     for entry in roots_get(context): world_translate(entry, step)
     return {"FINISHED"}
 
@@ -244,12 +351,15 @@ class SelectionRotate (bpy.types.Operator):
   #___________________
   @classmethod
   def poll (cls, context :bpy.types.Context) ->bool:
-    return len(context.selected_objects) > 0
+    return selection_poll(context)
   #___________________
   def execute (self, context :bpy.types.Context) ->set[str]:
     step     = math.radians(context.preferences.addons[cfg.module].preferences.rotate_step)
     rotation = rotation_get(self.axis, -step if self.reverse else step)
     view     = view_get(context)
+    if editing(context):
+      for entry in edit_objects_get(context): edit_rotate(entry, rotation, view)
+      return {"FINISHED"}
     pivots_sync(context)
     for entry in roots_get(context): world_rotate(entry, pivot_get(entry, view), rotation)
     return {"FINISHED"}
@@ -267,11 +377,14 @@ class SelectionResize (bpy.types.Operator):
   #___________________
   @classmethod
   def poll (cls, context :bpy.types.Context) ->bool:
-    return len(context.selected_objects) > 0
+    return selection_poll(context)
   #___________________
   def execute (self, context :bpy.types.Context) ->set[str]:
     direction = resize_direction_get(view_get(context), self.direction)
     grid      = context.scene.sked.grid_step
+    if editing(context):
+      for entry in edit_objects_get(context): edit_resize(entry, direction, self.grow, grid)
+      return {"FINISHED"}
     for entry in roots_get(context): world_resize(entry, direction, self.grow, grid)
     return {"FINISHED"}
 
@@ -287,10 +400,13 @@ class SelectionDuplicate (bpy.types.Operator):
   #___________________
   @classmethod
   def poll (cls, context :bpy.types.Context) ->bool:
-    return len(context.selected_objects) > 0
+    return selection_poll(context)
   #___________________
   def execute (self, context :bpy.types.Context) ->set[str]:
     step    = direction_get(view_get(context), self.direction) * context.scene.sked.grid_step
+    if editing(context):
+      for entry in edit_objects_get(context): edit_duplicate(entry, step)
+      return {"FINISHED"}
     sources = roots_get(context)
     clones  = [scene.instance_create(source) for source in sources]
     for source in sources: source.select_set(False)
@@ -311,11 +427,17 @@ class SelectionMirror (bpy.types.Operator):
   #___________________
   @classmethod
   def poll (cls, context :bpy.types.Context) ->bool:
-    return len(context.selected_objects) > 0
+    return selection_poll(context)
   #___________________
   def execute (self, context :bpy.types.Context) ->set[str]:
-    roots  = roots_get(context)
     axis   = mirror_axis_get(view_get(context), self.upright)
+    if editing(context):
+      entries = edit_objects_get(context)
+      middle  = edit_selection_middle(entries, axis)
+      if middle is None: return {"CANCELLED"}
+      for entry in entries: edit_mirror(entry, axis, middle)
+      return {"FINISHED"}
+    roots  = roots_get(context)
     middle = selection_middle(roots, axis)
     if middle is None: return {"CANCELLED"}
     for entry in roots: world_mirror(entry, axis, middle)

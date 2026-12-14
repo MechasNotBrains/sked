@@ -31,55 +31,63 @@ class Bind (NamedTuple):
 # @section Keymap: Configuration
 #_____________________________
 object_mode = Map("Object Mode", "EMPTY", "WINDOW")
+edit_mesh   = Map("Mesh",        "EMPTY", "WINDOW")
 #___________________
-def grid_binds () ->list[Bind]:
+def grid_binds (keymap :Map) ->list[Bind]:
   result = []
   for number, key in enumerate(("ONE", "TWO", "THREE", "FOUR"), start=1):
-    result.append(Bind(object_mode, ids.grid_step_set, key,              properties={"key": number, "modifier": "NONE"}))
-    result.append(Bind(object_mode, ids.grid_step_set, key, shift=True,  properties={"key": number, "modifier": "SHIFT"}))
-    result.append(Bind(object_mode, ids.grid_step_set, key, ctrl=True,   properties={"key": number, "modifier": "CTRL"}))
-  result.append(Bind(object_mode, ids.grid_base_cycle, "FIVE",             properties={"backwards": False}))
-  result.append(Bind(object_mode, ids.grid_base_cycle, "FIVE", shift=True, properties={"backwards": True}))
+    result.append(Bind(keymap, ids.grid_step_set, key,              properties={"key": number, "modifier": "NONE"}))
+    result.append(Bind(keymap, ids.grid_step_set, key, shift=True,  properties={"key": number, "modifier": "SHIFT"}))
+    result.append(Bind(keymap, ids.grid_step_set, key, ctrl=True,   properties={"key": number, "modifier": "CTRL"}))
+  result.append(Bind(keymap, ids.grid_base_cycle, "FIVE",             properties={"backwards": False}))
+  result.append(Bind(keymap, ids.grid_base_cycle, "FIVE", shift=True, properties={"backwards": True}))
   return result
 #___________________
-def transform_binds () ->list[Bind]:
+def transform_binds (keymap :Map) ->list[Bind]:
   translations = (("Q", "LEFT"), ("F", "RIGHT"), ("C", "BACK"), ("D", "FORWARD"), ("Z", "DOWN"), ("X", "UP"))
   rotations    = (("Q", "YAW", False), ("F", "YAW", True), ("Z", "ROLL", False), ("X", "ROLL", True), ("C", "PITCH", False), ("D", "PITCH", True))
-  result       = [Bind(object_mode, ids.selection_translate, key, properties={"direction": direction}) for key, direction in translations]
-  result      += [Bind(object_mode, ids.selection_rotate, key, ctrl=True, properties={"axis": axis, "reverse": reverse}) for key, axis, reverse in rotations]
+  result       = [Bind(keymap, ids.selection_translate, key, properties={"direction": direction}) for key, direction in translations]
+  result      += [Bind(keymap, ids.selection_rotate, key, ctrl=True, properties={"axis": axis, "reverse": reverse}) for key, axis, reverse in rotations]
   resizes      = (("Q", "RIGHT", False), ("F", "RIGHT", True), ("C", "FORWARD", True), ("D", "FORWARD", False), ("Z", "UP", False), ("X", "UP", True))
-  result      += [Bind(object_mode, ids.selection_resize, key, shift=True, properties={"direction": direction, "grow": grow}) for key, direction, grow in resizes]
-  result      += [Bind(object_mode, ids.selection_duplicate, key, alt=True, properties={"direction": direction}) for key, direction in translations]
+  result      += [Bind(keymap, ids.selection_resize, key, shift=True, properties={"direction": direction, "grow": grow}) for key, direction, grow in resizes]
+  result      += [Bind(keymap, ids.selection_duplicate, key, alt=True, properties={"direction": direction}) for key, direction in translations]
   return result
 #___________________
-def history_binds () ->list[Bind]:
+def mirror_binds (keymap :Map) ->list[Bind]:
   return [
-    Bind(object_mode, "ed.undo", "P", ctrl=True),
-    Bind(object_mode, "ed.redo", "P", ctrl=True, shift=True),
+    Bind(keymap, ids.selection_mirror, "V", ctrl=True, properties={"upright": False}),
+    Bind(keymap, ids.selection_mirror, "V", alt=True,  properties={"upright": True}),
   ]
 #___________________
-def camera_binds () ->list[Bind]:
+def history_binds (keymap :Map) ->list[Bind]:
+  return [
+    Bind(keymap, "ed.undo", "P", ctrl=True),
+    Bind(keymap, "ed.redo", "P", ctrl=True, shift=True),
+  ]
+#___________________
+def camera_binds (keymap :Map) ->list[Bind]:
   moves  = (("W", False, "FORWARD"), ("R", False, "BACK"), ("A", False, "LEFT"), ("S", False, "RIGHT"), ("SPACE", False, "UP"), ("SPACE", True, "DOWN"))
-  result = [Bind(object_mode, ids.camera_move, key, shift=shift, properties={"direction": direction}) for key, shift, direction in moves]
-  result.append(Bind(object_mode, "wm.search_menu", "SLASH", shift=True))
-  result.append(Bind(object_mode, ids.camera_look,   "RIGHTMOUSE"))
-  result.append(Bind(object_mode, ids.camera_scroll, "WHEELUPMOUSE",               properties={"forward": True}))
-  result.append(Bind(object_mode, ids.camera_scroll, "WHEELDOWNMOUSE",             properties={"forward": False}))
-  result.append(Bind(object_mode, ids.camera_speed,  "WHEELUPMOUSE",   shift=True, properties={"faster": True}))
-  result.append(Bind(object_mode, ids.camera_speed,  "WHEELDOWNMOUSE", shift=True, properties={"faster": False}))
+  result = [Bind(keymap, ids.camera_move, key, shift=shift, properties={"direction": direction}) for key, shift, direction in moves]
+  result.append(Bind(keymap, "wm.search_menu", "SLASH", shift=True))
+  result.append(Bind(keymap, ids.camera_look,   "RIGHTMOUSE"))
+  result.append(Bind(keymap, ids.camera_scroll, "WHEELUPMOUSE",               properties={"forward": True}))
+  result.append(Bind(keymap, ids.camera_scroll, "WHEELDOWNMOUSE",             properties={"forward": False}))
+  result.append(Bind(keymap, ids.camera_speed,  "WHEELUPMOUSE",   shift=True, properties={"faster": True}))
+  result.append(Bind(keymap, ids.camera_speed,  "WHEELDOWNMOUSE", shift=True, properties={"faster": False}))
   return result
 #___________________
-def group_binds () ->list[Bind]:
+def group_binds (keymap :Map) ->list[Bind]:
   return [
-    Bind(object_mode, ids.selection_group,   "G", ctrl=True),
-    Bind(object_mode, ids.selection_ungroup, "G", ctrl=True, shift=True),
-    Bind(object_mode, ids.selection_unlink,  "G", alt=True),
-    Bind(object_mode, ids.selection_mirror,  "V", ctrl=True, properties={"upright": False}),
-    Bind(object_mode, ids.selection_mirror,  "V", alt=True,  properties={"upright": True}),
+    Bind(keymap, ids.selection_group,   "G", ctrl=True),
+    Bind(keymap, ids.selection_ungroup, "G", ctrl=True, shift=True),
+    Bind(keymap, ids.selection_unlink,  "G", alt=True),
   ]
+#___________________
+def mode_binds (keymap :Map) ->list[Bind]:
+  return grid_binds(keymap) + transform_binds(keymap) + mirror_binds(keymap) + history_binds(keymap) + camera_binds(keymap)
 #___________________
 def binds () ->list[Bind]:
-  return grid_binds() + transform_binds() + history_binds() + camera_binds() + group_binds()
+  return mode_binds(object_mode) + group_binds(object_mode) + mode_binds(edit_mesh)
 
 
 #_______________________________________

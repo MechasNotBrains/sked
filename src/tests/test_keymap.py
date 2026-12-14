@@ -12,13 +12,13 @@ import extension
 #_______________________________________
 # @section Keymap: Helpers
 #_____________________________
-def items_find (idname :str) ->list[bpy.types.KeyMapItem]:
-  keymap = bpy.context.window_manager.keyconfigs.addon.keymaps.get("Object Mode")
+def items_find (idname :str, keymap_name :str = "Object Mode") ->list[bpy.types.KeyMapItem]:
+  keymap = bpy.context.window_manager.keyconfigs.addon.keymaps.get(keymap_name)
   if keymap is None: return []
   return [item for item in keymap.keymap_items if item.idname == idname]
 #___________________
-def item_find (idname :str, key :str, shift :bool, ctrl :bool, alt :bool = False) ->bpy.types.KeyMapItem|None:
-  for item in items_find(idname):
+def item_find (idname :str, key :str, shift :bool, ctrl :bool, alt :bool = False, keymap_name :str = "Object Mode") ->bpy.types.KeyMapItem|None:
+  for item in items_find(idname, keymap_name):
     if item.type != key        : continue
     if item.shift != shift     : continue
     if item.ctrl != ctrl       : continue
@@ -141,6 +141,44 @@ class Group(unittest.TestCase):
     found  = [item for item in keymap.keymap_items if item.idname == "sked.selection_mirror" and item.type == "V" and item.alt and not item.ctrl and not item.shift]
     self.assertEqual(len(found), 1)
     self.assertTrue(found[0].properties.upright)
+
+
+#_______________________________________
+# @section Keymap: Edit Mode
+#_____________________________
+class EditMode(unittest.TestCase):
+  def test_translate (self) ->None:
+    item = item_find("sked.selection_translate", "Q", False, False, False, "Mesh")
+    self.assertIsNotNone(item)
+    self.assertEqual(item.properties.direction, "LEFT")
+
+  def test_rotate (self) ->None:
+    self.assertIsNotNone(item_find("sked.selection_rotate", "Q", False, True, False, "Mesh"))
+
+  def test_resize (self) ->None:
+    self.assertIsNotNone(item_find("sked.selection_resize", "F", True, False, False, "Mesh"))
+
+  def test_duplicate (self) ->None:
+    self.assertIsNotNone(item_find("sked.selection_duplicate", "X", False, False, True, "Mesh"))
+
+  def test_mirror (self) ->None:
+    self.assertIsNotNone(item_find("sked.selection_mirror", "V", False, True, False, "Mesh"))
+
+  def test_camera (self) ->None:
+    self.assertIsNotNone(item_find("sked.camera_move", "W", False, False, False, "Mesh"))
+    self.assertIsNotNone(item_find("sked.camera_look", "RIGHTMOUSE", False, False, False, "Mesh"))
+
+  def test_grid (self) ->None:
+    self.assertIsNotNone(item_find("sked.grid_step_set", "ONE", False, False, False, "Mesh"))
+
+  def test_history (self) ->None:
+    self.assertIsNotNone(item_find("ed.undo", "P", False, True, False, "Mesh"))
+
+  def test_search (self) ->None:
+    self.assertIsNotNone(item_find("wm.search_menu", "SLASH", True, False, False, "Mesh"))
+
+  def test_group_stays_in_object_mode (self) ->None:
+    self.assertIsNone(item_find("sked.selection_group", "G", False, True, False, "Mesh"))
 
 
 #_______________________________________
