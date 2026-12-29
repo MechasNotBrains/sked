@@ -2,6 +2,7 @@
 #  sked  |  Copyright (C) Ivan Mar (sOkam!)  |  GPL-3.0-or-later  :
 #:_________________________________________________________________
 alias build = @This()
+import @std
 import @confy
 
 
@@ -9,6 +10,7 @@ import @confy
 # @section Builder: Entry Point
 #____________________________
 proc main (P :confy.Process) :!void=
+  try build.manifest_sync(P)
   try build.validate(P)
   try build.package(P)
   try build.tests(P)
@@ -55,4 +57,51 @@ proc tests (P :confy.Process) :!void=
   try cmd.add("bin/sked.zip")
   try cmd.add("bin/tests/extensions")
   try cmd.run()
+
+
+#______________________________________
+# @section Extension: Version Sync
+#____________________________
+proc version_line (line :confy.cstring) :bool=
+  if not std.mem.startsWith(u8, line, "version"): return false
+  let rest = std.mem.trimStart(u8, line["version".len..line.len], " \t")
+  return std.mem.startsWith(u8, rest, "=")
+#___________________
+proc version_find (text :confy.cstring) :!confy.cstring=
+  var lines = std.mem.splitScalar(u8, text, '\n')
+  while lines.next() as line:
+    if not build.version_line(line): continue
+    let equal = std.mem.indexOfScalar(u8, line, '=') orelse 0
+    return std.mem.trim(u8, line[equal + 1..line.len], " \t\r\"")
+  return error.sked_build_VersionNotFound
+#___________________
+proc version_set (
+    text    : confy.cstring;
+    version : confy.cstring;
+    P       : confy.Process;
+  ) :!confy.string=
+  var result = confy.string.create_empty(P.arena.allocator())
+  var lines  = std.mem.splitScalar(u8, text, '\n')
+  var first  = true
+  while lines.next() as line:
+    if not first: try result.add_one('\n')
+    first = false
+    if not build.version_line(line):
+      try result.add_many(line)
+      continue
+    let equal = std.mem.indexOfScalar(u8, line, '=') orelse 0
+    try result.add_many(line[0..equal + 1])
+    try result.write(" \"{s}\"", .(version))
+  return result
+#___________________
+proc manifest_sync (P :confy.Process) :!void=
+  let project_file  :confy.cstring= "pyproject.toml"
+  let manifest_file :confy.cstring= "src/sked/blender_manifest.toml"
+  #___________________
+  let A        = P.arena.allocator()
+  let project  = try confy.file.read(project_file, P.io, A, ())
+  let manifest = try confy.file.read(manifest_file, P.io, A, ())
+  var result   = try build.version_set(manifest, try build.version_find(project), P)
+  if std.mem.eql(u8, result.data(), manifest): return
+  try confy.file.write(manifest_file, result.data(), P.io, ())
 

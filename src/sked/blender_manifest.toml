@@ -4,7 +4,7 @@ schema_version = "1.0.0"
 # @section Package Information
 #_____________________________
 id         = "sked"
-version    = "0.0.0"
+version    = "0.0.3"
 name       = "Sked"
 tagline    = "Fast Prototyping Editor for Blender"
 maintainer = "Ivan Mar (sOkam!)"
