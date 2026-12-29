@@ -37,14 +37,14 @@ edit_mesh   = Map("Mesh",        "EMPTY", "WINDOW")
 layouts = {
   "QWERTY"     : {},
   "COLEMAK_DH" : {
-    "E": "F", "R": "P", "T": "B", "Y": "J", "U": "L", "I": "U", "O": "Y", "P": "SEMI_COLON",
-    "S": "R", "D": "S", "F": "T", "H": "M", "J": "N", "K": "E", "L": "I", "SEMI_COLON": "O",
-    "V": "D", "B": "V", "N": "K", "M": "H",
+    "Q": "Q", "W": "W", "E": "F", "R": "P", "T": "B",   "Y": "J", "U": "L",     "I": "U",      "O": "Y", "P": "SEMI_COLON",
+    "A": "A", "S": "R", "D": "S", "F": "T", "G": "G",   "H": "M", "J": "N",     "K": "E",      "L": "I", "SEMI_COLON": "O",
+    "Z": "Z", "X": "X", "C": "C", "V": "D", "B": "V",   "N": "K", "M": "H", "COMMA": "COMMA", "PERIOD": "PERIOD", "SLASH": "SLASH",
   },
 }
 layout_items = (
-  ("QWERTY",     "QWERTY",     "Keys at their QWERTY positions"),
-  ("COLEMAK_DH", "Colemak-DH", "Keys at the same positions, named by the Colemak-DH layout"),
+  ("QWERTY",     "QWERTY",     "Default keybinds"),
+  ("COLEMAK_DH", "Colemak-DH", "Default keybinds for the Colemak-DH layout"),
 )
 #___________________
 def key_get (layout :str, key :str) ->str:
