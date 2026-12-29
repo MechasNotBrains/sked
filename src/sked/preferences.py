@@ -12,9 +12,14 @@ from .keybinds import keymap
 #_______________________________________
 # @section Preferences: Addon
 #_____________________________
+def layout_update (self, context :bpy.types.Context) ->None:
+  keymap.unregister()
+  keymap.register()
+#___________________
 class Preferences (bpy.types.AddonPreferences):
   bl_idname = cfg.module
-  rotate_step       : bpy.props.FloatProperty(name="Rotate Step (degrees)", default=15, min=0, max=360)
+  keyboard          : bpy.props.EnumProperty(name="Keyboard Layout", items=keymap.layout_items, default="QWERTY", update=layout_update)
+  rotate_step      : bpy.props.FloatProperty(name="Rotate Step (degrees)", default=15, min=0, max=360)
   move_speed        : bpy.props.FloatProperty(name="Camera Move Speed", default=256, min=0)
   move_speed_factor : bpy.props.FloatProperty(name="Camera Move Speed Factor", default=2, min=1)
   look_sensitivity  : bpy.props.FloatProperty(name="Camera Look Sensitivity", default=0.005, min=0, precision=4)
@@ -22,6 +27,7 @@ class Preferences (bpy.types.AddonPreferences):
   #___________________
   def draw (self, context :bpy.types.Context) ->None:
     column    = self.layout.column()
+    column.prop(self, "keyboard")
     column.prop(self, "rotate_step")
     column.prop(self, "move_speed")
     column.prop(self, "look_sensitivity")

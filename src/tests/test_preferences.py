@@ -31,6 +31,22 @@ class Keybinds(unittest.TestCase):
       self.assertEqual(user_item.idname, item.idname)
       self.assertEqual(user_item.type, item.type)
 
+  def test_user_edit_survives_layout_switch (self) ->None:
+    preferences = bpy.context.preferences.addons[extension.name].preferences
+    keymap = extension.module_get().keybinds.keymap
+    _, user_item = keymap.user_items()[0]
+    original = user_item.type
+    user_item.type = "K"
+    try:
+      preferences.keyboard = "COLEMAK_DH"
+      preferences.keyboard = "QWERTY"
+      _, user_item = keymap.user_items()[0]
+      self.assertEqual(user_item.type, "K")
+    finally:
+      preferences.keyboard = "QWERTY"
+      _, user_item = keymap.user_items()[0]
+      user_item.type = original
+
   def test_user_edit_survives_reenable (self) ->None:
     keymap = extension.module_get().keybinds.keymap
     _, user_item = keymap.user_items()[0]

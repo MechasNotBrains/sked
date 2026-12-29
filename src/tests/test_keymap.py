@@ -63,14 +63,14 @@ class Grid(unittest.TestCase):
 #_____________________________
 class Transform(unittest.TestCase):
   def test_translate_keys (self) ->None:
-    expected = (("Q", "LEFT"), ("F", "RIGHT"), ("C", "BACK"), ("D", "FORWARD"), ("Z", "DOWN"), ("X", "UP"))
+    expected = (("Q", "LEFT"), ("E", "RIGHT"), ("C", "BACK"), ("V", "FORWARD"), ("Z", "DOWN"), ("X", "UP"))
     for key, direction in expected:
       item = item_find("sked.selection_translate", key, False, False)
       self.assertIsNotNone(item, key)
       self.assertEqual(item.properties.direction, direction)
 
   def test_duplicate_keys (self) ->None:
-    expected = (("Q", "LEFT"), ("F", "RIGHT"), ("C", "BACK"), ("D", "FORWARD"), ("Z", "DOWN"), ("X", "UP"))
+    expected = (("Q", "LEFT"), ("E", "RIGHT"), ("C", "BACK"), ("V", "FORWARD"), ("Z", "DOWN"), ("X", "UP"))
     keymap   = bpy.context.window_manager.keyconfigs.addon.keymaps.get("Object Mode")
     for key, direction in expected:
       found = [item for item in keymap.keymap_items if item.idname == "sked.selection_duplicate" and item.type == key and item.alt and not item.ctrl and not item.shift]
@@ -78,7 +78,7 @@ class Transform(unittest.TestCase):
       self.assertEqual(found[0].properties.direction, direction)
 
   def test_resize_keys (self) ->None:
-    expected = (("Q", "RIGHT", False), ("F", "RIGHT", True), ("C", "FORWARD", True), ("D", "FORWARD", False), ("Z", "UP", False), ("X", "UP", True))
+    expected = (("Q", "RIGHT", False), ("E", "RIGHT", True), ("C", "FORWARD", True), ("V", "FORWARD", False), ("Z", "UP", False), ("X", "UP", True))
     for key, direction, grow in expected:
       item = item_find("sked.selection_resize", key, True, False)
       self.assertIsNotNone(item, key)
@@ -86,7 +86,7 @@ class Transform(unittest.TestCase):
       self.assertEqual(item.properties.grow, grow)
 
   def test_rotate_keys (self) ->None:
-    expected = (("Q", "YAW", False), ("F", "YAW", True), ("Z", "ROLL", False), ("X", "ROLL", True), ("C", "PITCH", False), ("D", "PITCH", True))
+    expected = (("Q", "YAW", False), ("E", "YAW", True), ("Z", "ROLL", False), ("X", "ROLL", True), ("C", "PITCH", False), ("V", "PITCH", True))
     for key, axis, reverse in expected:
       item = item_find("sked.selection_rotate", key, False, True)
       self.assertIsNotNone(item, key)
@@ -99,7 +99,7 @@ class Transform(unittest.TestCase):
 #_____________________________
 class Camera(unittest.TestCase):
   def test_move_keys (self) ->None:
-    expected = (("W", False, "FORWARD"), ("R", False, "BACK"), ("A", False, "LEFT"), ("S", False, "RIGHT"), ("SPACE", False, "UP"), ("SPACE", True, "DOWN"))
+    expected = (("W", False, "FORWARD"), ("S", False, "BACK"), ("A", False, "LEFT"), ("D", False, "RIGHT"), ("SPACE", False, "UP"), ("SPACE", True, "DOWN"))
     for key, shift, direction in expected:
       item = item_find("sked.camera_move", key, shift, False)
       self.assertIsNotNone(item, key)
@@ -136,9 +136,9 @@ class Group(unittest.TestCase):
     self.assertEqual(len(found), 1)
 
   def test_mirror (self) ->None:
-    self.assertFalse(item_find("sked.selection_mirror", "V", False, True).properties.upright)
+    self.assertFalse(item_find("sked.selection_mirror", "B", False, True).properties.upright)
     keymap = bpy.context.window_manager.keyconfigs.addon.keymaps.get("Object Mode")
-    found  = [item for item in keymap.keymap_items if item.idname == "sked.selection_mirror" and item.type == "V" and item.alt and not item.ctrl and not item.shift]
+    found  = [item for item in keymap.keymap_items if item.idname == "sked.selection_mirror" and item.type == "B" and item.alt and not item.ctrl and not item.shift]
     self.assertEqual(len(found), 1)
     self.assertTrue(found[0].properties.upright)
 
@@ -156,13 +156,13 @@ class EditMode(unittest.TestCase):
     self.assertIsNotNone(item_find("sked.selection_rotate", "Q", False, True, False, "Mesh"))
 
   def test_resize (self) ->None:
-    self.assertIsNotNone(item_find("sked.selection_resize", "F", True, False, False, "Mesh"))
+    self.assertIsNotNone(item_find("sked.selection_resize", "E", True, False, False, "Mesh"))
 
   def test_duplicate (self) ->None:
     self.assertIsNotNone(item_find("sked.selection_duplicate", "X", False, False, True, "Mesh"))
 
   def test_mirror (self) ->None:
-    self.assertIsNotNone(item_find("sked.selection_mirror", "V", False, True, False, "Mesh"))
+    self.assertIsNotNone(item_find("sked.selection_mirror", "B", False, True, False, "Mesh"))
 
   def test_camera (self) ->None:
     self.assertIsNotNone(item_find("sked.camera_move", "W", False, False, False, "Mesh"))
@@ -172,7 +172,7 @@ class EditMode(unittest.TestCase):
     self.assertIsNotNone(item_find("sked.grid_step_set", "ONE", False, False, False, "Mesh"))
 
   def test_history (self) ->None:
-    self.assertIsNotNone(item_find("ed.undo", "P", False, True, False, "Mesh"))
+    self.assertIsNotNone(item_find("ed.undo", "R", False, True, False, "Mesh"))
 
   def test_search (self) ->None:
     self.assertIsNotNone(item_find("wm.search_menu", "SLASH", True, False, False, "Mesh"))
@@ -186,18 +186,78 @@ class EditMode(unittest.TestCase):
 #_____________________________
 class History(unittest.TestCase):
   def test_undo (self) ->None:
-    self.assertIsNotNone(item_find("ed.undo", "P", False, True))
+    self.assertIsNotNone(item_find("ed.undo", "R", False, True))
 
   def test_redo (self) ->None:
-    self.assertIsNotNone(item_find("ed.redo", "P", True, True))
+    self.assertIsNotNone(item_find("ed.redo", "R", True, True))
 
   def test_disable_removes (self) ->None:
     extension.disable()
     try:
-      self.assertIsNone(item_find("ed.undo", "P", False, True))
-      self.assertIsNone(item_find("ed.redo", "P", True, True))
+      self.assertIsNone(item_find("ed.undo", "R", False, True))
+      self.assertIsNone(item_find("ed.redo", "R", True, True))
     finally:
       extension.enable()
+
+
+#_______________________________________
+# @section Keymap: Layout
+#_____________________________
+def preferences_get () ->bpy.types.AddonPreferences:
+  return bpy.context.preferences.addons[extension.name].preferences
+#___________________
+class Layout(unittest.TestCase):
+  def test_qwerty_keeps_key (self) ->None:
+    keymap = extension.module_get().keybinds.keymap
+    self.assertEqual(keymap.key_get("QWERTY", "E"), "E")
+
+  def test_colemak_dh_moves_letters (self) ->None:
+    keymap = extension.module_get().keybinds.keymap
+    expected = (("Q", "Q"), ("W", "W"), ("E", "F"), ("R", "P"), ("A", "A"), ("S", "R"), ("D", "S"), ("F", "T"), ("Z", "Z"), ("X", "X"), ("C", "C"), ("V", "D"), ("B", "V"), ("G", "G"))
+    for spot, letter in expected: self.assertEqual(keymap.key_get("COLEMAK_DH", spot), letter, spot)
+
+  def test_colemak_dh_keeps_other_keys (self) ->None:
+    keymap = extension.module_get().keybinds.keymap
+    for key in ("ONE", "FIVE", "SPACE", "SLASH", "RIGHTMOUSE", "WHEELUPMOUSE"): self.assertEqual(keymap.key_get("COLEMAK_DH", key), key)
+
+  def test_default_is_qwerty (self) ->None:
+    preferences = preferences_get()
+    preferences.property_unset("keyboard")
+    self.assertEqual(preferences.keyboard, "QWERTY")
+
+  def test_switch_rebinds (self) ->None:
+    preferences = preferences_get()
+    preferences.keyboard = "COLEMAK_DH"
+    try:
+      self.assertEqual(item_find("sked.selection_translate", "F", False, False).properties.direction, "RIGHT")
+      self.assertIsNone(item_find("sked.selection_translate", "E", False, False))
+      self.assertEqual(item_find("sked.camera_move", "R", False, False).properties.direction, "BACK")
+      self.assertIsNotNone(item_find("ed.undo", "P", False, True))
+    finally:
+      preferences.keyboard = "QWERTY"
+    self.assertEqual(item_find("sked.selection_translate", "E", False, False).properties.direction, "RIGHT")
+
+  def test_switch_keeps_count (self) ->None:
+    preferences = preferences_get()
+    before = len(sked_items())
+    preferences.keyboard = "COLEMAK_DH"
+    try:
+      self.assertEqual(len(sked_items()), before)
+    finally:
+      preferences.keyboard = "QWERTY"
+    self.assertEqual(len(sked_items()), before)
+
+  def test_register_reads_saved_layout (self) ->None:
+    preferences = preferences_get()
+    keymap      = extension.module_get().keybinds.keymap
+    preferences.keyboard = "COLEMAK_DH"
+    try:
+      keymap.unregister()
+      keymap.register()
+      self.assertIsNotNone(item_find("sked.selection_translate", "F", False, False))
+      self.assertIsNone(item_find("sked.selection_translate", "E", False, False))
+    finally:
+      preferences.keyboard = "QWERTY"
 
 
 #_______________________________________

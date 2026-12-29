@@ -1,6 +1,6 @@
 [project]
 name            = "sked"
-version         = "0.0.0"
+version         = "0.0.1"
 description     = "sk*ed | Fast Prototyping Editor for Blender"
 readme          = "readme.md"
 requires-python = "==3.13.*"
