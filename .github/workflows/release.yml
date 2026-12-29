@@ -1,0 +1,63 @@
+name: release
+
+on:
+  push:
+    branches: [master]
+    paths: ["src/sked/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BLENDER_SERIES: "5.3"
+  BLENDER_VERSION: "5.3.1"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -m1 '^version' src/sked/blender_manifest.toml | cut -d'"' -f2)
+          echo "TAG=v${version}" >> "$GITHUB_ENV"
+          echo "PACKAGE=$RUNNER_TEMP/sked-${version}.zip" >> "$GITHUB_ENV"
+          if gh release view "v${version}" > /dev/null 2>&1; then
+            echo "Release v${version} already exists. Bump version in src/sked/blender_manifest.toml to release."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Blender
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6
+          curl -fsSL "https://download.blender.org/release/Blender${BLENDER_SERIES}/blender-${BLENDER_VERSION}-linux-x64.tar.xz" -o blender.tar.xz
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xf blender.tar.xz -C "$RUNNER_TEMP/blender" --strip-components=1
+          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
+
+      - name: Validate
+        if: steps.version.outputs.exists == 'false'
+        run: blender --command extension validate src/sked
+
+      - name: Build
+        if: steps.version.outputs.exists == 'false'
+        run: blender --command extension build --source-dir src/sked --output-filepath "$PACKAGE"
+
+      - name: Test
+        if: steps.version.outputs.exists == 'false'
+        run: blender --background --factory-startup --python-exit-code 1 --python src/tests/run.py -- "$PACKAGE" "$RUNNER_TEMP/extensions"
+
+      - name: Release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" "$PACKAGE" --title "$TAG" --target "$GITHUB_SHA" --generate-notes --latest
