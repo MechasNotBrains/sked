@@ -16,7 +16,7 @@ partial_extension_class = str.upper(extension)+"_"
 # @section UI Module
 #_____________________________
 partial_ui_panel_T = partial_extension_class+"PT_"
-ui_HelloPanel      = partial_ui_panel_T+"HelloPanel"
+ui_sidebar         = partial_ui_panel_T+"sidebar"
 
 
 #_______________________________________
@@ -24,14 +24,12 @@ ui_HelloPanel      = partial_ui_panel_T+"HelloPanel"
 #_____________________________
 # Base IDs
 keybinds_base     = "keybinds"
-keybinds_override = "override"
 keybinds_test     = "test"
 #___________________
 # Partials
 partial_keybinds  = extension+"."+keybinds_base+"_"
 # Operators
 keybinds_test     = partial_keybinds + keybinds_test
-keybinds_override = partial_keybinds + keybinds_override
 
 
 #_______________________________________
