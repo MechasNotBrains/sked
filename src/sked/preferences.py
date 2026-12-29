@@ -23,7 +23,7 @@ class Preferences (bpy.types.AddonPreferences):
   bl_idname = cfg.module
   blender_mode      : bpy.props.BoolProperty(name="Blender Mode", description="Use Blender keybind mode. Ignores every Sked keybind override when active.", default=False, update=blender_mode_update)
   keyboard          : bpy.props.EnumProperty(name="Keyboard Layout", items=keymap.layout_items, default="QWERTY", update=keymap_update)
-  rotate_step       : bpy.props.FloatProperty(name="Rotate Step (degrees)", default=15, min=0, max=360)
+  rotate_step       : bpy.props.FloatProperty(name="Rotate Angle", default=15, min=0, max=360)
   move_speed        : bpy.props.FloatProperty(name="Camera Move Speed", default=256, min=0)
   move_speed_factor : bpy.props.FloatProperty(name="Camera Move Speed Factor", default=2, min=1)
   look_sensitivity  : bpy.props.FloatProperty(name="Camera Look Sensitivity", default=0.005, min=0, precision=4)
