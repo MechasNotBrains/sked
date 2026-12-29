@@ -130,6 +130,11 @@ def register () ->None:
   for bind in binds(): bind_add(keyconfig, bind, layout)
   bpy.context.window_manager.keyconfigs.update()
 #___________________
+def active_set (active :bool) ->None:
+  for _, user_item in user_items():
+    if user_item is None: continue
+    user_item.active = active
+#___________________
 def unregister () ->None:
   for keymap, item in registered: keymap.keymap_items.remove(item)
   registered.clear()

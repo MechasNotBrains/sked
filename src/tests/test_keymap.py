@@ -247,6 +247,47 @@ class Layout(unittest.TestCase):
       preferences.keyboard = "QWERTY"
     self.assertEqual(len(sked_items()), before)
 
+  def test_blender_mode_default_is_off (self) ->None:
+    preferences = preferences_get()
+    preferences.property_unset("blender_mode")
+    self.assertFalse(preferences.blender_mode)
+
+  def test_blender_mode_disables_binds (self) ->None:
+    preferences = preferences_get()
+    keymap      = extension.module_get().keybinds.keymap
+    preferences.blender_mode = True
+    try:
+      self.assertEqual([user_item.idname for _, user_item in keymap.user_items() if user_item is not None and user_item.active], [])
+    finally:
+      preferences.blender_mode = False
+
+  def test_blender_mode_off_enables_binds (self) ->None:
+    preferences = preferences_get()
+    keymap      = extension.module_get().keybinds.keymap
+    preferences.blender_mode = True
+    preferences.blender_mode = False
+    self.assertEqual([user_item.idname for _, user_item in keymap.user_items() if user_item is not None and not user_item.active], [])
+
+  def test_blender_mode_keeps_count (self) ->None:
+    preferences = preferences_get()
+    before      = len(sked_items())
+    preferences.blender_mode = True
+    try:
+      self.assertEqual(len(sked_items()), before)
+    finally:
+      preferences.blender_mode = False
+
+  def test_register_reads_saved_blender_mode (self) ->None:
+    preferences = preferences_get()
+    keymap      = extension.module_get().keybinds.keymap
+    preferences.blender_mode = True
+    try:
+      keymap.unregister()
+      keymap.register()
+      self.assertEqual([user_item.idname for _, user_item in keymap.user_items() if user_item is not None and user_item.active], [])
+    finally:
+      preferences.blender_mode = False
+
   def test_register_reads_saved_layout (self) ->None:
     preferences = preferences_get()
     keymap      = extension.module_get().keybinds.keymap

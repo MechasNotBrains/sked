@@ -12,14 +12,18 @@ from .keybinds import keymap
 #_______________________________________
 # @section Preferences: Addon
 #_____________________________
-def layout_update (self, context :bpy.types.Context) ->None:
+def keymap_update (self, context :bpy.types.Context) ->None:
   keymap.unregister()
   keymap.register()
 #___________________
+def blender_mode_update (self, context :bpy.types.Context) ->None:
+  keymap.active_set(not self.blender_mode)
+#___________________
 class Preferences (bpy.types.AddonPreferences):
   bl_idname = cfg.module
-  keyboard          : bpy.props.EnumProperty(name="Keyboard Layout", items=keymap.layout_items, default="QWERTY", update=layout_update)
-  rotate_step      : bpy.props.FloatProperty(name="Rotate Step (degrees)", default=15, min=0, max=360)
+  blender_mode      : bpy.props.BoolProperty(name="Blender Mode", description="Use Blender keybind mode. Ignores every Sked keybind override when active.", default=False, update=blender_mode_update)
+  keyboard          : bpy.props.EnumProperty(name="Keyboard Layout", items=keymap.layout_items, default="QWERTY", update=keymap_update)
+  rotate_step       : bpy.props.FloatProperty(name="Rotate Step (degrees)", default=15, min=0, max=360)
   move_speed        : bpy.props.FloatProperty(name="Camera Move Speed", default=256, min=0)
   move_speed_factor : bpy.props.FloatProperty(name="Camera Move Speed Factor", default=2, min=1)
   look_sensitivity  : bpy.props.FloatProperty(name="Camera Look Sensitivity", default=0.005, min=0, precision=4)
@@ -27,6 +31,7 @@ class Preferences (bpy.types.AddonPreferences):
   #___________________
   def draw (self, context :bpy.types.Context) ->None:
     column    = self.layout.column()
+    column.prop(self, "blender_mode")
     column.prop(self, "keyboard")
     column.prop(self, "rotate_step")
     column.prop(self, "move_speed")

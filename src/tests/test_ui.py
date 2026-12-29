@@ -17,6 +17,8 @@ class LayoutRecord:
     return self
   def column (self, **_options) ->"LayoutRecord":
     return self
+  def separator (self, **_options) ->None:
+    pass
   def label (self, text :str = "", **_options) ->None:
     self.record.append(("label", text))
   def prop (self, owner, name :str, **_options) ->None:
@@ -73,5 +75,5 @@ class Sidebar(unittest.TestCase):
   def test_draws_preferences (self) ->None:
     preferences = bpy.context.preferences.addons[extension.name].preferences
     props       = props_get(sidebar_draw())
-    for name in ("rotate_step", "move_speed"):
+    for name in ("blender_mode", "rotate_step", "move_speed"):
       self.assertIn((preferences, name), props)

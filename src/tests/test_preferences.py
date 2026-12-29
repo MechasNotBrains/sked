@@ -47,6 +47,22 @@ class Keybinds(unittest.TestCase):
       _, user_item = keymap.user_items()[0]
       user_item.type = original
 
+  def test_user_edit_survives_blender_mode (self) ->None:
+    preferences = bpy.context.preferences.addons[extension.name].preferences
+    keymap = extension.module_get().keybinds.keymap
+    _, user_item = keymap.user_items()[0]
+    original = user_item.type
+    user_item.type = "K"
+    try:
+      preferences.blender_mode = True
+      preferences.blender_mode = False
+      _, user_item = keymap.user_items()[0]
+      self.assertEqual(user_item.type, "K")
+    finally:
+      preferences.blender_mode = False
+      _, user_item = keymap.user_items()[0]
+      user_item.type = original
+
   def test_user_edit_survives_reenable (self) ->None:
     keymap = extension.module_get().keybinds.keymap
     _, user_item = keymap.user_items()[0]
