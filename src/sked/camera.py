@@ -67,11 +67,16 @@ def view_look (region :bpy.types.RegionView3D, rotation :Quaternion) ->None:
   region.view_rotation    = rotation
   region.view_location    = location_get(eye, rotation, region.view_distance)
 #___________________
-def center_get (region :bpy.types.Region) ->tuple[int, int]:
-  return (region.x + region.width // 2, region.y + region.height // 2)
+def delta_get (mouse :tuple[int, int], last :tuple[int, int]) ->tuple[int, int]:
+  return (mouse[0] - last[0], mouse[1] - last[1])
 #___________________
-def delta_get (mouse :tuple[int, int], center :tuple[int, int]) ->tuple[int, int]:
-  return (mouse[0] - center[0], mouse[1] - center[1])
+def move_action (key :str, event_type :str, event_value :str) ->str:
+  if event_type == key and event_value == "RELEASE": return "FINISH"
+  if event_type == "WINDOW_DEACTIVATE": return "FINISH"
+  if event_type == key: return "CONSUME"
+  if event_type in ("LEFTMOUSE", "MIDDLEMOUSE"): return "CONSUME"
+  if event_type == "TIMER": return "MOVE"
+  return "PASS"
 #___________________
 def look_action (key :str, event_type :str, event_value :str) ->str:
   if event_type == key and event_value == "RELEASE": return "FINISH"
@@ -100,10 +105,12 @@ class CameraMove (bpy.types.Operator):
     return {"RUNNING_MODAL"}
   #___________________
   def modal (self, context :bpy.types.Context, event :bpy.types.Event) ->set[str]:
-    if event.type == self.key and event.value == "RELEASE":
+    action = move_action(self.key, event.type, event.value)
+    if action == "FINISH":
       context.window_manager.event_timer_remove(self.timer)
       return {"FINISHED"}
-    if event.type != "TIMER": return {"PASS_THROUGH"}
+    if action == "CONSUME": return {"RUNNING_MODAL"}
+    if action == "PASS": return {"PASS_THROUGH"}
     now       = time.perf_counter()
     elapsed   = now - self.last
     self.last = now
@@ -119,17 +126,17 @@ class CameraMove (bpy.types.Operator):
 class CameraLook (bpy.types.Operator):
   bl_idname  = ids.camera_look
   bl_label   = "Look Camera"
+  bl_options = {"GRAB_CURSOR"}
   #___________________
   @classmethod
   def poll (cls, context :bpy.types.Context) ->bool:
     return view_poll(context)
   #___________________
   def invoke (self, context :bpy.types.Context, event :bpy.types.Event) ->set[str]:
-    self.key    = event.type
-    self.start  = (event.mouse_x, event.mouse_y)
-    self.center = center_get(context.region)
+    self.key   = event.type
+    self.start = (event.mouse_x, event.mouse_y)
+    self.last  = self.start
     context.window.cursor_modal_set("NONE")
-    context.window.cursor_warp(*self.center)
     context.window_manager.modal_handler_add(self)
     return {"RUNNING_MODAL"}
   #___________________
@@ -141,11 +148,12 @@ class CameraLook (bpy.types.Operator):
       return {"FINISHED"}
     if action == "CONSUME": return {"RUNNING_MODAL"}
     if action == "PASS": return {"PASS_THROUGH"}
-    right, up = delta_get((event.mouse_x, event.mouse_y), self.center)
+    mouse     = (event.mouse_x, event.mouse_y)
+    right, up = delta_get(mouse, self.last)
+    self.last = mouse
     if right == 0 and up == 0: return {"RUNNING_MODAL"}
     region = context.region_data
     view_look(region, look_get(region.view_rotation, right, up, preferences_get(context).look_sensitivity))
-    context.window.cursor_warp(*self.center)
     context.area.tag_redraw()
     return {"RUNNING_MODAL"}
 

@@ -3,6 +3,7 @@
 #:_________________________________________________________________
 # @deps std
 import math
+import types
 import unittest
 # @deps blender
 import bpy
@@ -83,6 +84,40 @@ class Look(unittest.TestCase):
     right = turned @ Vector((1, 0, 0))
     self.assertAlmostEqual(right.z, 0, places=5)
 #___________________
+class MoveAction(unittest.TestCase):
+  def test_release_finishes (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.move_action("W", "W", "RELEASE"), "FINISH")
+
+  def test_window_deactivate_finishes (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.move_action("W", "WINDOW_DEACTIVATE", "NOTHING"), "FINISH")
+
+  def test_key_drag_is_consumed (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.move_action("W", "W", "CLICK_DRAG"), "CONSUME")
+
+  def test_key_click_is_consumed (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.move_action("W", "W", "CLICK"), "CONSUME")
+
+  def test_key_press_is_consumed (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.move_action("W", "W", "PRESS"), "CONSUME")
+
+  def test_timer_moves (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.move_action("W", "TIMER", "NOTHING"), "MOVE")
+
+  def test_other_key_passes (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.move_action("W", "A", "RELEASE"), "PASS")
+
+  def test_mouse_move_passes (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.move_action("W", "MOUSEMOVE", "NOTHING"), "PASS")
+
+
 class LookAction(unittest.TestCase):
   def test_release_finishes (self) ->None:
     camera = extension.module_get().camera
@@ -120,29 +155,83 @@ class LookAction(unittest.TestCase):
 #_______________________________________
 # @section Camera: Capture
 #_____________________________
-class Region:
-  def __init__ (self, x :int, y :int, width :int, height :int) ->None:
-    self.x      = x
-    self.y      = y
-    self.width  = width
-    self.height = height
+class WindowRecord:
+  def __init__ (self) ->None:
+    self.warps = []
+  def cursor_warp (self, x :int, y :int) ->None:
+    self.warps.append((x, y))
+  def cursor_modal_set (self, _cursor :str) ->None:
+    pass
+  def cursor_modal_restore (self) ->None:
+    pass
+#___________________
+def look_context () ->types.SimpleNamespace:
+  region = types.SimpleNamespace(view_location=Vector((0, 0, 0)), view_rotation=Quaternion(), view_distance=10.0, view_perspective="PERSP")
+  return types.SimpleNamespace(
+    region_data    = region,
+    window         = WindowRecord(),
+    window_manager = types.SimpleNamespace(modal_handler_add=lambda _operator: None),
+    area           = types.SimpleNamespace(tag_redraw=lambda: None),
+    preferences    = bpy.context.preferences)
+#___________________
+def mouse_event (kind :str, value :str, x :int, y :int) ->types.SimpleNamespace:
+  return types.SimpleNamespace(type=kind, value=value, mouse_x=x, mouse_y=y)
+#___________________
+def look_start (context :types.SimpleNamespace, x :int, y :int) ->types.SimpleNamespace:
+  result = types.SimpleNamespace()
+  extension.module_get().camera.CameraLook.invoke(result, context, mouse_event("RIGHTMOUSE", "PRESS", x, y))
+  return result
+#___________________
+def look_move (operator :types.SimpleNamespace, context :types.SimpleNamespace, x :int, y :int) ->None:
+  extension.module_get().camera.CameraLook.modal(operator, context, mouse_event("MOUSEMOVE", "NOTHING", x, y))
 #___________________
 class Capture(unittest.TestCase):
-  def test_center_in_window (self) ->None:
-    camera = extension.module_get().camera
-    self.assertEqual(camera.center_get(Region(100, 50, 800, 600)), (500, 350))
-
-  def test_center_rounds_down (self) ->None:
-    camera = extension.module_get().camera
-    self.assertEqual(camera.center_get(Region(0, 0, 801, 601)), (400, 300))
-
-  def test_delta_from_center (self) ->None:
+  def test_delta_from_last (self) ->None:
     camera = extension.module_get().camera
     self.assertEqual(camera.delta_get((510, 340), (500, 350)), (10, -10))
 
-  def test_no_delta_at_center (self) ->None:
+  def test_no_delta_without_movement (self) ->None:
     camera = extension.module_get().camera
     self.assertEqual(camera.delta_get((500, 350), (500, 350)), (0, 0))
+
+  def test_grabs_cursor (self) ->None:
+    camera = extension.module_get().camera
+    self.assertIn("GRAB_CURSOR", camera.CameraLook.bl_options)
+
+  def test_start_does_not_warp (self) ->None:
+    context = look_context()
+    look_start(context, 100, 100)
+    self.assertEqual(context.window.warps, [])
+
+  def test_move_at_click_does_not_turn (self) ->None:
+    context  = look_context()
+    operator = look_start(context, 100, 100)
+    look_move(operator, context, 100, 100)
+    self.assertEqual(context.region_data.view_rotation, Quaternion())
+
+  def test_turns_by_movement_since_last_event (self) ->None:
+    camera      = extension.module_get().camera
+    context     = look_context()
+    operator    = look_start(context, 100, 100)
+    sensitivity = preferences_get().look_sensitivity
+    look_move(operator, context, 110, 100)
+    look_move(operator, context, 120, 100)
+    expected = camera.look_get(camera.look_get(Quaternion(), 10, 0, sensitivity), 10, 0, sensitivity)
+    for axis in range(4): self.assertAlmostEqual(context.region_data.view_rotation[axis], expected[axis], places=6)
+
+  def test_move_does_not_warp (self) ->None:
+    context  = look_context()
+    operator = look_start(context, 100, 100)
+    look_move(operator, context, 130, 90)
+    self.assertEqual(context.window.warps, [])
+
+  def test_release_returns_to_click (self) ->None:
+    camera   = extension.module_get().camera
+    context  = look_context()
+    operator = look_start(context, 100, 100)
+    look_move(operator, context, 130, 90)
+    camera.CameraLook.modal(operator, context, mouse_event("RIGHTMOUSE", "RELEASE", 130, 90))
+    self.assertEqual(context.window.warps, [(100, 100)])
 
 
 #_______________________________________
