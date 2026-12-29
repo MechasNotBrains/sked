@@ -73,5 +73,5 @@ class Sidebar(unittest.TestCase):
   def test_draws_preferences (self) ->None:
     preferences = bpy.context.preferences.addons[extension.name].preferences
     props       = props_get(sidebar_draw())
-    for name in ("rotate_step", "move_speed", "look_sensitivity"):
+    for name in ("rotate_step", "move_speed"):
       self.assertIn((preferences, name), props)

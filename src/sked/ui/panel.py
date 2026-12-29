@@ -27,4 +27,3 @@ class Sidebar (bpy.types.Panel):
     preferences = context.preferences.addons[cfg.module].preferences
     column.prop(preferences, "rotate_step")
     column.prop(preferences, "move_speed")
-    column.prop(preferences, "look_sensitivity")
