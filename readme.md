@@ -165,25 +165,7 @@ Keyboard mapping is wrong    - Check if `Keyboard Layout` matches your system's 
 ```
 
 ```md
-## TODO.Features:
+## TODO:
+### Features
 - [ ] Mesh Consolidation/Generation/Editing: https://www.youtube.com/watch?v=mljWBuj0Gho
-```
-
-```md
-## TODO.Project
-- [x] Move to Extension: https://www.youtube.com/watch?v=IVLPQYk0wv4
-- [ ] Release Actions: https://www.youtube.com/watch?v=R-PSF2dyBzc
-```
-
-```md
-## TODO.Readme: Questions to answer
-- [x] What problem is `sked` solving
-- [x] Who is the user
-- [x] Main features of the extension
-- [x] Common issues a user may find when using the extension
-## Done
-- [x] What is the UI of the extension
-- [x] Where does the extension show up in Blender
-- [x] extension preferences
-- [x] controls / keybinds
 ```
