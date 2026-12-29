@@ -214,7 +214,7 @@ class Layout(unittest.TestCase):
   def test_colemak_dh_moves_letters (self) ->None:
     keymap = extension.module_get().keybinds.keymap
     expected = (("Q", "Q"), ("W", "W"), ("E", "F"), ("R", "P"), ("A", "A"), ("S", "R"), ("D", "S"), ("F", "T"), ("Z", "Z"), ("X", "X"), ("C", "C"), ("V", "D"), ("B", "V"), ("G", "G"))
-    for spot, letter in expected: self.assertEqual(keymap.key_get("COLEMAK_DH", spot), letter, spot)
+    for qwerty, letter in expected: self.assertEqual(keymap.key_get("COLEMAK_DH", qwerty), letter, qwerty)
 
   def test_colemak_dh_keeps_other_keys (self) ->None:
     keymap = extension.module_get().keybinds.keymap
