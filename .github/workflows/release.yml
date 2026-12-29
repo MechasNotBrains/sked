@@ -3,7 +3,7 @@ name: release
 on:
   push:
     branches: [master]
-    paths: ["src/sked/**"]
+    paths: ["src/sked/**", "pyproject.toml"]
   workflow_dispatch:
 
 permissions:
@@ -24,11 +24,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(grep -m1 '^version' src/sked/blender_manifest.toml | cut -d'"' -f2)
+          version=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+          sed -i "s/^version\( *\)= \"[^\"]*\"/version\1= \"${version}\"/" src/sked/blender_manifest.toml
+          grep -m1 '^version' src/sked/blender_manifest.toml
           echo "TAG=v${version}" >> "$GITHUB_ENV"
           echo "PACKAGE=$RUNNER_TEMP/sked-${version}.zip" >> "$GITHUB_ENV"
           if gh release view "v${version}" > /dev/null 2>&1; then
-            echo "Release v${version} already exists. Bump version in src/sked/blender_manifest.toml to release."
+            echo "Release v${version} already exists. Bump version in pyproject.toml to release."
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
