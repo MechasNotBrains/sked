@@ -48,6 +48,9 @@ def offset_get (rotation :Quaternion, direction :str, distance :float) ->Vector:
 def look_get (rotation :Quaternion, right :float, up :float, sensitivity :float) ->Quaternion:
   return Quaternion((0, 0, 1), -right * sensitivity) @ rotation @ Quaternion((1, 0, 0), up * sensitivity)
 #___________________
+def look_angle (sensitivity :float) ->float:
+  return sensitivity / 1000
+#___________________
 def speed_next (speed :float, faster :bool, factor :float) ->float:
   return speed * factor if faster else speed / factor
 #___________________
@@ -153,7 +156,7 @@ class CameraLook (bpy.types.Operator):
     self.last = mouse
     if right == 0 and up == 0: return {"RUNNING_MODAL"}
     region = context.region_data
-    view_look(region, look_get(region.view_rotation, right, up, preferences_get(context).look_sensitivity))
+    view_look(region, look_get(region.view_rotation, right, up, look_angle(preferences_get(context).look_sensitivity)))
     context.area.tag_redraw()
     return {"RUNNING_MODAL"}
 

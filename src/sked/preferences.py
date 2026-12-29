@@ -26,7 +26,7 @@ class Preferences (bpy.types.AddonPreferences):
   rotate_step       : bpy.props.FloatProperty(name="Rotate Angle", default=15, min=0, max=360)
   move_speed        : bpy.props.FloatProperty(name="Camera Move Speed", default=256, min=0)
   move_speed_factor : bpy.props.FloatProperty(name="Camera Move Speed Factor", default=2, min=1)
-  look_sensitivity  : bpy.props.FloatProperty(name="Camera Look Sensitivity", default=0.005, min=0, precision=4)
+  look_sensitivity  : bpy.props.FloatProperty(name="Camera Look Sensitivity", default=5, min=0)
   scroll_speed      : bpy.props.FloatProperty(name="Camera Scroll Speed", default=0.5, min=0)
   #___________________
   def draw (self, context :bpy.types.Context) ->None:

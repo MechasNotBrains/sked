@@ -213,7 +213,7 @@ class Capture(unittest.TestCase):
     camera      = extension.module_get().camera
     context     = look_context()
     operator    = look_start(context, 100, 100)
-    sensitivity = preferences_get().look_sensitivity
+    sensitivity = camera.look_angle(preferences_get().look_sensitivity)
     look_move(operator, context, 110, 100)
     look_move(operator, context, 120, 100)
     expected = camera.look_get(camera.look_get(Quaternion(), 10, 0, sensitivity), 10, 0, sensitivity)
@@ -255,9 +255,13 @@ class Preferences(unittest.TestCase):
     preferences = preferences_get()
     for name in ("move_speed", "look_sensitivity", "scroll_speed", "move_speed_factor"): preferences.property_unset(name)
     self.assertEqual(preferences.move_speed, 256)
-    self.assertAlmostEqual(preferences.look_sensitivity, 0.005)
+    self.assertEqual(preferences.look_sensitivity, 5)
     self.assertEqual(preferences.scroll_speed, 0.5)
     self.assertEqual(preferences.move_speed_factor, 2)
+
+  def test_look_angle_default (self) ->None:
+    camera = extension.module_get().camera
+    self.assertAlmostEqual(camera.look_angle(5), 0.005)
 
 
 #_______________________________________
