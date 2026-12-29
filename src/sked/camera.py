@@ -72,6 +72,12 @@ def center_get (region :bpy.types.Region) ->tuple[int, int]:
 #___________________
 def delta_get (mouse :tuple[int, int], center :tuple[int, int]) ->tuple[int, int]:
   return (mouse[0] - center[0], mouse[1] - center[1])
+#___________________
+def look_action (key :str, event_type :str, event_value :str) ->str:
+  if event_type == key and event_value == "RELEASE": return "FINISH"
+  if event_type == key: return "CONSUME"
+  if event_type == "MOUSEMOVE": return "LOOK"
+  return "PASS"
 
 
 #_______________________________________
@@ -128,11 +134,13 @@ class CameraLook (bpy.types.Operator):
     return {"RUNNING_MODAL"}
   #___________________
   def modal (self, context :bpy.types.Context, event :bpy.types.Event) ->set[str]:
-    if event.type == self.key and event.value == "RELEASE":
+    action = look_action(self.key, event.type, event.value)
+    if action == "FINISH":
       context.window.cursor_warp(*self.start)
       context.window.cursor_modal_restore()
       return {"FINISHED"}
-    if event.type != "MOUSEMOVE": return {"PASS_THROUGH"}
+    if action == "CONSUME": return {"RUNNING_MODAL"}
+    if action == "PASS": return {"PASS_THROUGH"}
     right, up = delta_get((event.mouse_x, event.mouse_y), self.center)
     if right == 0 and up == 0: return {"RUNNING_MODAL"}
     region = context.region_data

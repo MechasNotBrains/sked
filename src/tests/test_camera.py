@@ -82,6 +82,39 @@ class Look(unittest.TestCase):
     for _ in range(20): turned = camera.look_get(turned, 7, -5, 0.01)
     right = turned @ Vector((1, 0, 0))
     self.assertAlmostEqual(right.z, 0, places=5)
+#___________________
+class LookAction(unittest.TestCase):
+  def test_release_finishes (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.look_action("RIGHTMOUSE", "RIGHTMOUSE", "RELEASE"), "FINISH")
+
+  def test_key_drag_is_consumed (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.look_action("RIGHTMOUSE", "RIGHTMOUSE", "CLICK_DRAG"), "CONSUME")
+
+  def test_key_click_is_consumed (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.look_action("RIGHTMOUSE", "RIGHTMOUSE", "CLICK"), "CONSUME")
+
+  def test_key_double_click_is_consumed (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.look_action("RIGHTMOUSE", "RIGHTMOUSE", "DOUBLE_CLICK"), "CONSUME")
+
+  def test_key_press_is_consumed (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.look_action("RIGHTMOUSE", "RIGHTMOUSE", "PRESS"), "CONSUME")
+
+  def test_mouse_move_looks (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.look_action("RIGHTMOUSE", "MOUSEMOVE", "NOTHING"), "LOOK")
+
+  def test_other_key_passes (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.look_action("RIGHTMOUSE", "W", "PRESS"), "PASS")
+
+  def test_timer_passes (self) ->None:
+    camera = extension.module_get().camera
+    self.assertEqual(camera.look_action("RIGHTMOUSE", "TIMER", "NOTHING"), "PASS")
 
 
 #_______________________________________
